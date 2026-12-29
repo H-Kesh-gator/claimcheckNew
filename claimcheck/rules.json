@@ -1,0 +1,27 @@
+{
+  "version": "2026.1",
+  "note": "Illustrative rules for a demo. A regulatory team must write the real ones.",
+  "rules": [
+    {"id": "CLM-1", "kind": "verdict", "when": "contradicted", "severity": "blocker",
+     "title": "Contradicts the label"},
+    {"id": "CLM-2", "kind": "verdict", "when": "not_enough_evidence", "severity": "major",
+     "title": "Not backed by the label"},
+    {"id": "CLM-3", "kind": "verdict", "when": "needs_review", "severity": "major",
+     "title": "Needs a manual check"},
+    {"id": "BAL-1", "kind": "must_mention", "section": "boxed_warning", "severity": "blocker",
+     "title": "Leaves out the boxed warning",
+     "basis": "Fair balance, 21 CFR 202.1(e)"},
+    {"id": "BAL-2", "kind": "must_mention", "section": "contraindications", "severity": "major",
+     "title": "Leaves out who must not take it",
+     "basis": "Fair balance, 21 CFR 202.1(e)"},
+    {"id": "LANG-1", "kind": "phrase", "severity": "blocker",
+     "title": "Claims the drug has no risk",
+     "pattern": "\\b(?:no|zero|without(?: any)?|free (?:of|from)) (?:known |serious )?(?:side effects?|risks?)\\b|\\brisk[- ]free\\b|\\b(?:completely|totally|perfectly|100%|entirely) safe\\b|\\bsafe for (?:everyone|all)\\b"},
+    {"id": "LANG-2", "kind": "phrase", "severity": "major",
+     "title": "Claims to beat other treatments",
+     "pattern": "\\b(?:best|safest|strongest|most (?:effective|powerful|trusted)|unmatched|number one)\\b|(?<!\\w)#1\\b|\\b(?:better|faster|safer|stronger|more effective) than\\b"},
+    {"id": "LANG-3", "kind": "phrase", "severity": "major",
+     "title": "Promises a result",
+     "pattern": "\\b(?:guarantee[ds]?|cures?|miracle|always works?|never fails?)\\b"}
+  ]
+}

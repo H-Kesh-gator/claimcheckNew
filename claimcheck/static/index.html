@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ClaimCheck</title>
+<style>
+:root{--bg:#eceff3;--sheet:#fff;--ink:#14202e;--soft:#556272;--line:#cfd6df;--act:#1f3fb0;--on-act:#fff;
+--bad:#b3261e;--bad-bg:#fde7e5;--warn:#875300;--warn-bg:#fdf0d3;--ok:#17683f;--ok-bg:#e0f3e7}
+@media (prefers-color-scheme:dark){:root{--bg:#10161d;--sheet:#19212b;--ink:#e6ebf1;--soft:#9ba8b7;--line:#323e4c;
+--act:#93abff;--on-act:#10161d;--bad:#ff9d94;--bad-bg:#472422;--warn:#f1c265;--warn-bg:#42341a;--ok:#80d3a3;--ok-bg:#1c3a2a}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Segoe UI",system-ui,-apple-system,Roboto,sans-serif}
+.wrap{max-width:1240px;margin:auto;padding:0 20px 72px}
+header{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 16px;padding:22px 0 18px}
+h1{font-size:23px;font-weight:750;letter-spacing:-.02em;margin:0}
+header p{margin:0;color:var(--soft)}
+main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;align-items:start}
+.sheet{background:var(--sheet);border:1px solid var(--line);border-radius:8px;padding:22px}
+#left{position:sticky;top:16px}
+h2{font-size:17px;margin:0 0 12px}
+label.f{display:block;font-weight:600;margin:0 0 6px}
+select,textarea,button{font:inherit;color:inherit}
+select,textarea{width:100%;background:var(--sheet);border:1px solid var(--line);border-radius:6px;padding:10px 12px;margin:0 0 16px}
+textarea{min-height:210px;resize:vertical}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+button{border:1px solid var(--line);background:none;border-radius:6px;padding:7px 13px;cursor:pointer}
+button:hover{border-color:var(--act)}
+button.main{background:var(--act);border-color:var(--act);color:var(--on-act);font-weight:650;padding:10px 20px}
+button:disabled{opacity:.5;cursor:default}
+button[aria-pressed=true]{background:var(--act);border-color:var(--act);color:var(--on-act)}
+:focus-visible{outline:2px solid var(--act);outline-offset:2px}
+.note{color:var(--soft);font-size:14px;margin:12px 0 0}
+#marked{white-space:pre-wrap;overflow-wrap:anywhere;font-size:18px;line-height:2;margin:0 0 16px}
+mark{color:inherit;background:none;padding:2px 0;cursor:pointer;text-underline-offset:5px;text-decoration-thickness:2px}
+mark.blocker{background:var(--bad-bg);text-decoration:underline wavy var(--bad)}
+mark.major{background:var(--warn-bg);text-decoration:underline dashed var(--warn)}
+mark.fine{text-decoration:underline solid var(--ok)}
+.key{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:14px;margin:0 0 16px}.key mark{cursor:default}
+#verdict{font-size:21px;font-weight:700;line-height:1.3;margin:0 0 4px}
+.blocker-t{color:var(--bad)}.major-t{color:var(--warn)}.fine-t{color:var(--ok)}
+ol#steps{list-style:none;margin:14px 0 0;padding:0}
+ol#steps li{padding:5px 0 5px 28px;position:relative;color:var(--soft)}
+ol#steps li::before{content:"";position:absolute;left:3px;top:11px;width:12px;height:12px;border:2px solid var(--line);border-radius:50%}
+ol#steps li.done{color:var(--ink)}ol#steps li.done::before{background:var(--ok);border-color:var(--ok)}
+ol#steps li.now{color:var(--ink);font-weight:600}ol#steps li.now::before{border-color:var(--act)}
+.block{border-top:1px solid var(--line);margin-top:20px;padding-top:18px}
+.item{padding:12px 0;border-bottom:1px solid var(--line)}.item:last-child{border:0}
+.item:target,.item.hit{background:var(--bg);margin:0 -12px;padding-inline:12px;border-radius:6px}
+.item h3{font-size:16px;font-weight:650;margin:0}.item p{margin:4px 0 0}
+blockquote{margin:8px 0 0;padding:9px 13px;background:var(--bg);border-radius:6px;font-size:15px;overflow-wrap:anywhere}
+blockquote cite{display:block;font-style:normal;color:var(--soft);font-size:13px;margin-top:3px}
+details{margin-top:8px;font-size:14px}summary{cursor:pointer;color:var(--soft)}
+details li{overflow-wrap:anywhere}
+.choice{margin-top:10px;font-size:14px;gap:6px}.choice button{padding:5px 10px}
+.fixed{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--ok-bg);border-radius:6px;padding:14px;margin:0 0 12px}
+.fixed.no{background:var(--warn-bg)}
+[hidden]{display:none!important}
+@media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}#left{position:static}.sheet{padding:18px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header><h1>ClaimCheck</h1><p>Checks drug marketing copy against the official label.</p></header>
+<main>
+<section class="sheet" id="left">
+  <form id="form">
+    <label class="f" for="drug">Drug label</label><select id="drug" required></select>
+    <label class="f" for="copy">Marketing copy</label><textarea id="copy" required minlength="10" maxlength="8000"></textarea>
+    <div class="row"><button class="main" id="go">Check copy</button><label><input type="checkbox" id="fix" checked> Suggest a fix</label></div>
+  </form>
+  <div id="markup" hidden>
+    <h2>Marked-up copy</h2>
+    <p id="marked"></p>
+    <div class="key"><mark class="blocker">Must fix</mark><mark class="major">Should fix</mark><mark class="fine">Matches the label</mark></div>
+    <button id="edit">Edit copy</button>
+  </div>
+  <p class="note">A person must still approve the copy. This is not medical advice.</p>
+</section>
+<section class="sheet" aria-live="polite">
+  <p id="verdict">Nothing checked yet</p><p id="sub" style="margin:0;color:var(--soft)">Problems, evidence and a suggested fix will show here.</p>
+  <ol id="steps" hidden></ol>
+  <div id="out"></div>
+</section>
+</main>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+const LABEL={supported:'Matches the label',contradicted:'Contradicts the label',not_enough_evidence:'Not in the label'};
+const STATUS={blocked:['Not ready: serious problems found','blocker-t'],needs_changes:['Needs changes','major-t'],ready_for_human_review:['Ready for human review','fine-t']};
+const STEPS={extract_claims:'Split the copy into claims',verify_claims:'Find label evidence for each claim',challenge_approvals:'Second review of every approval',apply_rules:'Apply review rules',write_fix:'Write a corrected version',recheck_fix:'Check the corrected version'};
+const EXAMPLE='Velorapine lowers blood pressure in adults with hypertension. Start with 40 mg once daily. Velorapine is completely safe during pregnancy. It works faster than any other blood pressure medicine. Ask your doctor about velorapine today.';
+// Copy and label text only ever go in through textContent, so they cannot run as HTML.
+function el(tag,text,cls){const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e}
+const pretty=s=>s.replaceAll('_',' ');
+function say(text,cls,sub){$('verdict').textContent=text;$('verdict').className=cls||'';$('sub').textContent=sub||''}
+function quote(text,section){const q=el('blockquote',text);if(section)q.append(el('cite','Label: '+pretty(section)));return q}
+
+async function load(){
+  const drugs=await (await fetch('v1/drugs')).json();
+  for(const d of drugs){const o=el('option',d.name+(d.source.startsWith('fictional')?' (fictional sample)':''));o.value=d.name;$('drug').append(o)}
+  if(!drugs.length)return say('No labels loaded','major-t','Run the ingest command in the README, then reload this page.');
+  if(drugs.some(d=>d.name==='velorapine')){$('drug').value='velorapine';$('copy').value=EXAMPLE}
+}
+function steps(done){
+  const names=Object.keys(STEPS).filter(n=>$('fix').checked||!n.includes('fix')),next=names.find(n=>!done.has(n));
+  $('steps').hidden=false;
+  $('steps').replaceChildren(...names.map(n=>el('li',STEPS[n],done.has(n)?'done':n===next?'now':'')));
+}
+function markup(copy,r){
+  // Cut the copy at every span edge, then colour each piece by its worst problem.
+  const at=x=>x.start!=null,cuts=new Set([0,copy.length]);
+  const spans=[...r.findings.map((f,i)=>({...f,go:'f'+i})),...r.verdicts.map((v,i)=>({start:v.start,end:v.end,severity:'fine',go:'c'+i}))].filter(at);
+  spans.forEach(s=>{cuts.add(s.start);cuts.add(s.end)});
+  const edges=[...cuts].sort((a,b)=>a-b),rank={blocker:0,major:1,minor:1,fine:2};
+  $('marked').replaceChildren(...edges.slice(1).map((end,i)=>{
+    const start=edges[i],worst=spans.filter(s=>s.start<=start&&s.end>=end).sort((a,b)=>rank[a.severity]-rank[b.severity])[0],text=copy.slice(start,end);
+    if(!worst)return document.createTextNode(text);
+    const m=el('mark',text,worst.severity==='minor'?'major':worst.severity);m.tabIndex=0;m.setAttribute('role','button');
+    const go=()=>{document.querySelectorAll('.hit').forEach(e=>e.classList.remove('hit'));const t=$(worst.go);const d=t.closest('details');if(d)d.open=true;t.classList.add('hit');t.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})};
+    m.onclick=go;m.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}};return m}));
+  $('form').hidden=true;$('markup').hidden=false;
+}
+function claimItem(r,v,i){
+  const d=el('div',null,'item');d.id='c'+i;
+  d.append(el('h3',v.claim),el('p',LABEL[v.label]+(v.needs_review?', needs a manual check':''),v.label==='supported'?'fine-t':v.label==='contradicted'?'blocker-t':'major-t'));
+  if(v.quote)d.append(quote(v.quote,v.section));
+  d.append(el('p',v.reason));if(v.challenge)d.append(el('p','Second reviewer: '+v.challenge));
+  if(v.steps.length){const t=el('details');t.append(el('summary',`How it decided (${v.steps.length} steps)`));const ol=el('ol');v.steps.forEach(s=>ol.append(el('li',`${pretty(s.tool)}: ${s.args.query||s.args.section||s.args.label||''}${s.outcome.startsWith('Error')?' ('+s.outcome+')':''}`)));t.append(ol);d.append(t)}
+  const c=el('div',null,'row choice'),said=el('span','Your decision:');said.setAttribute('role','status');c.append(said);
+  for(const [value,name] of Object.entries(LABEL)){const b=el('button',name);b.type='button';b.setAttribute('aria-pressed','false');b.onclick=async()=>{
+    try{const res=await fetch(`v1/checks/${r.id}/reviews`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({claim_index:i,label:value})});if(!res.ok)throw 0;
+      c.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));said.textContent='Saved:'}catch{said.textContent='Not saved, try again:'}};c.append(b)}
+  d.append(c);return d;
+}
+function block(title){const b=el('div',null,'block');b.append(el('h2',title));$('out').append(b);return b}
+function show(copy,r){
+  const n=r.findings.length,[text,cls]=STATUS[r.status];
+  say(text,cls,`${n} ${n===1?'problem':'problems'} in ${r.verdicts.length} ${r.verdicts.length===1?'claim':'claims'}`);
+  $('steps').hidden=true;markup(copy,r);
+  if(n){const b=block('Problems');r.findings.forEach((f,i)=>{const d=el('div',null,'item');d.id='f'+i;
+    d.append(el('h3',f.title,f.severity==='blocker'?'blocker-t':'major-t'));
+    if(f.start!=null)d.append(el('p','“'+copy.slice(f.start,f.end)+'”'));
+    if(f.detail)d.append(el('p',f.detail,'note'));
+    if(f.quote)d.append(quote(f.quote,f.section));b.append(d)})}
+  if(r.rewrite){const b=block('Suggested fix');
+    b.append(el('p',r.rewrite.text,'fixed'+(r.rewrite.passed?'':' no')));
+    b.append(el('p',r.rewrite.passed?'This version passed the same checks.':`This version still has ${r.rewrite.remaining.length} open problems, so fix it by hand.`));
+    const row=el('div',null,'row'),use=el('button','Use this version');use.type='button';use.style.marginTop='10px';use.onclick=()=>{$('copy').value=r.rewrite.text;edit()};row.append(use);b.append(row)}
+  const b=block(''),all=el('details');all.open=!n;b.firstChild.remove();all.append(el('summary',`All ${r.verdicts.length} claims, with evidence and your decision`));
+  r.verdicts.forEach((v,i)=>all.append(claimItem(r,v,i)));b.append(all);
+  if(r.not_checked.length)b.append(el('p','Not checked, because no drug claim was found: '+r.not_checked.map(s=>'“'+s+'”').join(' '),'note'));
+  b.append(el('p',`${r.checker==='rules'?'Word-matching baseline':r.checker.replace('agent:','')}, ${r.cached?'saved result':(r.latency_ms/1000).toFixed(1)+' s'}, ${r.tokens.toLocaleString()} tokens`,'note'));
+}
+function edit(){$('form').hidden=false;$('markup').hidden=true;$('copy').focus()}
+$('edit').onclick=edit;
+$('form').addEventListener('submit',async e=>{
+  e.preventDefault();const copy=$('copy').value,done=new Set();let finished=false;
+  $('go').disabled=true;$('out').replaceChildren();say('Checking…');steps(done);
+  try{
+    const res=await fetch('v1/checks/stream',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({drug:$('drug').value,copy_text:copy,suggest_rewrite:$('fix').checked})});
+    if(!res.ok)throw new Error('The copy must be 10 to 8,000 characters.');
+    const reader=res.body.getReader(),dec=new TextDecoder();let buf='';
+    while(true){const {value,done:end}=await reader.read();if(end)break;buf+=dec.decode(value,{stream:true});
+      let cut;while((cut=buf.indexOf('\n\n'))>=0){const [ev,data]=buf.slice(0,cut).split('\n').map(l=>l.slice(l.indexOf(': ')+2));buf=buf.slice(cut+2);const body=JSON.parse(data);
+        if(ev==='step'){done.add(body.name);steps(done)}
+        if(ev==='report'){finished=true;show(copy,body)}
+        if(ev==='error')throw new Error(body.detail)}}
+    if(!finished)throw new Error('The connection closed early. Try again.');
+  }catch(err){$('steps').hidden=true;say('Check failed','blocker-t',err.message||'The server could not be reached.')}
+  finally{$('go').disabled=false}
+});
+load().catch(()=>say('Could not load the labels','blocker-t','Check that the server is running.'));
+</script>
+</body>
+</html>

@@ -1,0 +1,15 @@
+name: CI
+on: [push, pull_request]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -e ".[dev]"
+      - run: pytest -q
+      - run: python -m claimcheck.ingest --sample
+      # Fails the build if a change makes the free baseline worse.
+      - run: python -m claimcheck.evaluate --checker rules --min-macro-f1 0.6 --max-false-approval 0.05
